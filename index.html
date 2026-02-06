@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rock–Paper–Scissors AI Trainer</title>
+
+    <!-- External CSS -->
+    <link rel="stylesheet" href="style.css" />
+
+    <!-- Font Awesome Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <!-- TensorFlow.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+
+    <!-- TensorFlow.js Models - KNN Classifier -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/knn-classifier@latest/dist/knn-classifier.min.js"></script>
+
+    <!-- Teachable Machine Image Model -->
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+  </head>
+  <body>
+    <!-- Header / Navigation -->
+    <header class="header">
+      <nav class="navbar">
+        <div class="nav-container">
+          <div class="nav-brand">
+            <i class="fas fa-hand-rock"></i>
+            <span class="project-name">Rock–Paper–Scissors AI Trainer</span>
+          </div>
+          <div class="nav-links">
+            <a href="#" class="nav-link">Home</a>
+            <a href="#" class="nav-link">About</a>
+            <a href="#" class="nav-link">Help</a>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="container">
+        <h1 class="page-title">Rock–Paper–Scissors AI Trainer</h1>
+        <p class="page-subtitle">
+          Train your own gesture recognition model in the browser
+        </p>
+
+        <div class="content-grid">
+          <!-- Webcam Preview Card -->
+          <section class="card webcam-card">
+            <div class="card-header">
+              <h2 class="card-title">
+                <i class="fas fa-video"></i>
+                Webcam Preview
+              </h2>
+            </div>
+            <div class="card-body">
+              <div class="webcam-container">
+                <div id="webcam-placeholder" class="webcam-placeholder">
+                  <i class="fas fa-camera"></i>
+                  <p>Click below to start webcam</p>
+                </div>
+                <canvas id="canvas" style="display: none"></canvas>
+              </div>
+              <button id="start-webcam" class="btn btn-primary">
+                <i class="fas fa-camera"></i>
+                Start Webcam
+              </button>
+            </div>
+          </section>
+
+          <!-- Training Controls Card -->
+          <section class="card training-card">
+            <div class="card-header">
+              <h2 class="card-title">
+                <i class="fas fa-graduation-cap"></i>
+                Collect Training Data
+              </h2>
+            </div>
+            <div class="card-body">
+              <div class="training-controls">
+                <div class="gesture-control">
+                  <button
+                    id="add-rock"
+                    class="btn btn-gesture btn-rock"
+                    data-class="rock"
+                    disabled
+                  >
+                    <i class="fas fa-hand-rock"></i>
+                    Add Rock
+                  </button>
+                  <div class="sample-count">
+                    <span class="count-label">Samples:</span>
+                    <span id="rock-count" class="count-value">0</span>
+                  </div>
+                </div>
+
+                <div class="gesture-control">
+                  <button
+                    id="add-paper"
+                    class="btn btn-gesture btn-paper"
+                    data-class="paper"
+                    disabled
+                  >
+                    <i class="fas fa-hand-paper"></i>
+                    Add Paper
+                  </button>
+                  <div class="sample-count">
+                    <span class="count-label">Samples:</span>
+                    <span id="paper-count" class="count-value">0</span>
+                  </div>
+                </div>
+
+                <div class="gesture-control">
+                  <button
+                    id="add-scissors"
+                    class="btn btn-gesture btn-scissors"
+                    data-class="scissors"
+                    disabled
+                  >
+                    <i class="fas fa-hand-scissors"></i>
+                    Add Scissors
+                  </button>
+                  <div class="sample-count">
+                    <span class="count-label">Samples:</span>
+                    <span id="scissors-count" class="count-value">0</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="training-info">
+                <i class="fas fa-info-circle"></i>
+                <p>
+                  Hold down each button while showing the gesture to collect
+                  samples (aim for 30+ per gesture)
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Training Actions Card -->
+          <section class="card actions-card">
+            <div class="card-header">
+              <h2 class="card-title">
+                <i class="fas fa-cogs"></i>
+                Train Model
+              </h2>
+            </div>
+            <div class="card-body">
+              <button
+                id="train-model"
+                class="btn btn-primary btn-large"
+                disabled
+              >
+                <i class="fas fa-play"></i>
+                Train Model
+              </button>
+
+              <div
+                id="training-progress"
+                class="training-progress"
+                style="display: none"
+              >
+                <div class="progress-label">Training in progress...</div>
+                <div class="progress-bar-container">
+                  <div id="progress-bar" class="progress-bar"></div>
+                </div>
+                <div id="progress-text" class="progress-text">0%</div>
+              </div>
+
+              <div
+                id="training-status"
+                class="training-status"
+                style="display: none"
+              ></div>
+            </div>
+          </section>
+
+          <!-- Results Display Card -->
+          <section class="card results-card">
+            <div class="card-header">
+              <h2 class="card-title">
+                <i class="fas fa-chart-line"></i>
+                Prediction Results
+              </h2>
+            </div>
+            <div class="card-body">
+              <div id="results-container" class="results-container">
+                <div class="prediction-display">
+                  <div class="prediction-label-container">
+                    <span class="prediction-label-title">Prediction:</span>
+                    <span id="prediction-label" class="prediction-label"
+                      >—</span
+                    >
+                  </div>
+                  <div id="prediction-icon" class="prediction-icon"></div>
+                </div>
+
+                <div class="confidence-bars">
+                  <div class="confidence-item">
+                    <div class="confidence-header">
+                      <i class="fas fa-hand-rock confidence-icon"></i>
+                      <span class="confidence-name">Rock</span>
+                      <span id="rock-confidence" class="confidence-value"
+                        >0%</span
+                      >
+                    </div>
+                    <div class="confidence-bar-bg">
+                      <div
+                        id="rock-bar"
+                        class="confidence-bar confidence-bar-rock"
+                      ></div>
+                    </div>
+                  </div>
+
+                  <div class="confidence-item">
+                    <div class="confidence-header">
+                      <i class="fas fa-hand-paper confidence-icon"></i>
+                      <span class="confidence-name">Paper</span>
+                      <span id="paper-confidence" class="confidence-value"
+                        >0%</span
+                      >
+                    </div>
+                    <div class="confidence-bar-bg">
+                      <div
+                        id="paper-bar"
+                        class="confidence-bar confidence-bar-paper"
+                      ></div>
+                    </div>
+                  </div>
+
+                  <div class="confidence-item">
+                    <div class="confidence-header">
+                      <i class="fas fa-hand-scissors confidence-icon"></i>
+                      <span class="confidence-name">Scissors</span>
+                      <span id="scissors-confidence" class="confidence-value"
+                        >0%</span
+                      >
+                    </div>
+                    <div class="confidence-bar-bg">
+                      <div
+                        id="scissors-bar"
+                        class="confidence-bar confidence-bar-scissors"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="results-placeholder">
+                  <i class="fas fa-hand-point-up"></i>
+                  <p>Train the model to see predictions</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Info / How it works Card -->
+        <section class="card info-card" style="margin-top: 3rem">
+          <div class="card-header">
+            <h2 class="card-title">
+              <i class="fas fa-lightbulb"></i>
+              How this AI trainer works
+            </h2>
+          </div>
+          <div class="card-body">
+            <p>
+              This demo uses your webcam plus TensorFlow.js in the browser to
+              learn what your Rock, Paper, and Scissors gestures look like. No
+              images or video ever leave your device — everything runs locally
+              in real time.
+            </p>
+            <br />
+            <ol>
+              <li>Start the webcam and position your hand clearly in frame.</li>
+              <li>
+                Hold down each gesture button to collect a balanced set of
+                samples (aim for 30+ of Rock, Paper, and Scissors).
+              </li>
+              <li>
+                Click <strong>Train Model</strong> and watch the progress bar
+                until training completes.
+              </li>
+              <li>
+                Keep your hand in view and change gestures to see the live
+                prediction and confidence bars update.
+              </li>
+            </ol>
+            <br />
+            <p>
+              Try different lighting conditions, angles, or backgrounds to see
+              how they affect the model. The more diverse your samples, the more
+              robust your custom Rock–Paper–Scissors detector becomes.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer-container">
+        <div class="footer-content">
+          <p>
+            &copy; 2024 Rock–Paper–Scissors AI Trainer. Built with TensorFlow.js
+            and Teachable Machine.
+          </p>
+          <div class="footer-links">
+            <a href="#" class="footer-link">Privacy</a>
+            <a href="#" class="footer-link">Terms</a>
+            <a href="#" class="footer-link">Contact</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- External JavaScript -->
+    <script src="script.js"></script>
+  </body>
+</html>
